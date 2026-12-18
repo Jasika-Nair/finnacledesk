@@ -35,11 +35,11 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
-1.
-2.
-3.
-4.
-5.
-6.
-7.
-8.
+1.My project follows a modular architecture where the frontend handles user interaction, the server handles requests, and the AI agent processes queries using tools. Each part has a specific responsibility, making the application easier to maintain and test
+2.The AI searches the handbook and uses the relevant rule IDs to generate its answer. We validate the rule IDs so that the AI cannot include rules that were not returned by the search.
+3.The agent cannot access unauthorized employee information or approve claims on its own. We use guardrails, a four-call limit, validation checks, and manager approval to enforce these restrictions
+4.The system retries the API call up to three times with an increasing waiting time between attempts. If all attempts fail, it displays an apology message instead of crashing.
+5.Only made-up or dummy data is used in the model, not real employee information. API keys are stored securely in the .env file and are not exposed in the code.
+6.We use vectors for similarity search, sets for checking rule IDs and duplicate claims, and a graph to control the agent's workflow. We also use a state machine to manage claim statuses such as waiting, approved, and rejected.
+7.We measure the cost using tokens and API usage, and measure response time in seconds. Module 3b may require two or three AI calls because the agent needs to think, select a tool, and process its result.
+8.I built the different modules step by step, testing each feature before moving to the next. I used Git to track changes and Kiro's recommendations as guidance, while checking whether they suited my implementation.
