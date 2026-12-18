@@ -49,4 +49,45 @@ def call_gemini(message_text: str, system_instruction: str) -> dict:
       usage_metadata (prompt_token_count, candidates_token_count, total_token_count);
     - duration: the seconds the call took, including any retries.
     """
-    raise NotImplementedError("Module 1: fill in call_gemini()")
+    
+    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=1, max=4))
+    def _call_with_retry(client, msg, instruction):
+        """Make the API call with retry logic."""
+        return client.models.generate_content(
+            model=MODEL_NAME,
+            contents=msg,
+            config=types.GenerateContentConfig(system_instruction=instruction)
+        )
+    
+    start_time = time.time()
+    
+    try:
+        # Create the Gemini client with API key from environment
+        client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+        
+        # Call Gemini with retry logic
+        response = _call_with_retry(client, message_text, system_instruction)
+        
+        # Extract reply text (use empty string if no text)
+        reply = getattr(response, 'text', '')
+        
+        # Extract token counts from usage_metadata
+        usage = response.usage_metadata
+        usage_metadata = {
+            "input_tokens": usage.prompt_token_count,
+            "output_tokens": usage.candidates_token_count,
+            "total_tokens": usage.total_token_count
+        }
+        
+        # Calculate total duration including retries
+        duration = time.time() - start_time
+        
+        return {
+            "reply": reply,
+            "usage_metadata": usage_metadata,
+            "duration": duration
+        }
+        
+    except Exception:
+        # All 3 retry attempts exhausted
+        raise GeminiAPIError("Gemini unavailable after 3 attempts")
