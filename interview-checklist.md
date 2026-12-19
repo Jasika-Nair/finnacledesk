@@ -37,7 +37,9 @@ For each question, write two or three sentences in your own words, with one real
 
 1.My project follows a modular architecture where the frontend handles user interaction, the server handles requests, and the AI agent processes queries using tools. Each part has a specific responsibility, making the application easier to maintain and test
 2.The AI searches the handbook and uses the relevant rule IDs to generate its answer. We validate the rule IDs so that the AI cannot include rules that were not returned by the search.
-3.The agent cannot access unauthorized employee information or approve claims on its own. We use guardrails, a four-call limit, validation checks, and manager approval to enforce these restrictions
+
+3.The AI cannot see other employees' expenses, handle unauthorized requests, or make approval decisions on its own. Python code limits it to 4 tool calls, controls decisions, and requires manager approval.
+
 4.The system retries the API call up to three times with an increasing waiting time between attempts. If all attempts fail, it displays an apology message instead of crashing.
 5.Only made-up or dummy data is used in the model, not real employee information. API keys are stored securely in the .env file and are not exposed in the code.
 6.We use vectors for similarity search, sets for checking rule IDs and duplicate claims, and a graph to control the agent's workflow. We also use a state machine to manage claim statuses such as waiting, approved, and rejected.
