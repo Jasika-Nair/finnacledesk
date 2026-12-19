@@ -5,8 +5,10 @@ the tool's name, its description (the docstring) and its inputs (the parameters)
 so write the description for the model: what the tool returns, and in what format.
 """
 
+import csv
 import json
 import logging
+from pathlib import Path
 from typing import Annotated
 
 from dotenv import load_dotenv
@@ -52,3 +54,53 @@ def search_handbook(
 
 
 # Module 3a: add the get_my_expense_claims tool below this line.
+
+
+class GetMyExpenseClaimsInput(BaseModel):
+    """Input model for get_my_expense_claims. Accepts no fields."""
+    pass
+
+
+@mcp.tool()
+def get_my_expense_claims(ctx: Context) -> str:
+    """Get the expense claims of the employee who is asking.
+
+    Input: No input parameters. The tool automatically retrieves claims for the employee
+    making the request.
+
+    Returns: a JSON list of expense claims, newest first (sorted by expense_date descending).
+    Each claim has these fields:
+    - claim_id: string, for example "EXP-0033"
+    - employee_id: string, for example "E017"
+    - expense_date: string in YYYY-MM-DD format, the date the expense was incurred
+    - vendor: string, the name of the vendor or merchant
+    - category: string, for example "meal" or "local_conveyance"
+    - amount: number in rupees (integer for whole amounts, float for decimals)
+    - status: string, for example "pending" or "approved"
+    - decided_by: string, who approved/rejected the claim (may be empty for pending claims)
+    - submitted_on: string in YYYY-MM-DD format, when the claim was submitted
+
+    Returns an empty list [] if the employee has no claims.
+    """
+    asker_id = asker_id_from(ctx)
+    if not asker_id:
+        raise ValueError("No asker_id in request metadata")
+
+    logger.info("get_my_expense_claims called by %s", asker_id)
+
+    # Read the expense claims CSV
+    claims_file = Path(__file__).parent.parent / "data" / "expense_claims.csv"
+    with open(claims_file, "r", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        claims = [row for row in reader if row["employee_id"] == asker_id]
+
+    # Convert amount from string to numeric type
+    for claim in claims:
+        amount_str = claim["amount"]
+        claim["amount"] = int(amount_str) if "." not in amount_str else float(amount_str)
+
+    # Sort by expense_date descending (newest first)
+    claims.sort(key=lambda c: c["expense_date"], reverse=True)
+
+    return json.dumps(claims, ensure_ascii=False)
+
